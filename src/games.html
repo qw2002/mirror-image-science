@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mirror Agent games</title>
+<meta name="claude:search" content="Two tablet games that teach chirality, or handedness, to kids. In Can you make them match?, players drag or tap Spin, Tip and Twist to turn a 3D shape's mirror twin; shapes that match their mirror image snap into place, and handed ones never do. In Chirality hunt, players tap the pictured objects and molecules that come in left and right versions. A bright red game housing holds block shapes, ball-and-stick molecules and illustrated picture cards, like a spy-training kit.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400..700&display=swap">
+<style>
+/* VOICE   playful and warm: a spy-training kiosk for kids aged 5 to 11
+   IDEA    a tabletop with a standing mirror: the real shape on the table, its twin behind the glass
+   PICTURE big 3D blocks and ball-and-stick molecules on the board; hunt cards like a spotter's sticker sheet
+   COLOUR  fair red housing edge to edge, gold accent, white table, cool silver mirror glass
+   TYPE    Fredoka, rounded like the fair's Arial Rounded lettering, with ui-rounded behind it
+   LAYOUT  one screen: slim bar, board as the picture, big buttons below; cards drop to two columns on phones */
+:root{color-scheme:light dark;--house:#991B1B;--on:#fff8f0;--soft:#fadedb;--gold:#F1C232;--ink:#222;--grey:#5b5b5b;--card:#fff;--dim:#ebe6e2;--table:#fffaf3;--glass:#e1eaf1}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--house:#2c0b0b;--soft:#ebc4bf;--card:#f0ebe6;--dim:#d9d2cc;--table:#eee7e0;--glass:#cad7e1}}
+:root[data-theme=dark]{color-scheme:dark;--house:#2c0b0b;--soft:#ebc4bf;--card:#f0ebe6;--dim:#d9d2cc;--table:#eee7e0;--glass:#cad7e1}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--house) radial-gradient(130% 90% at 50% -10%,rgba(255,255,255,.1),transparent 60%);color:var(--on);font:17px/1.4 Fredoka,ui-rounded,"Arial Rounded MT Bold",Nunito,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+#app{position:relative;height:100%;max-width:1240px;margin:0 auto;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.bar{display:flex;align-items:center;gap:12px;padding:12px 16px 10px}
+.ttl{flex:1;font-size:clamp(19px,2.6vw,24px);font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{flex:none;width:48px;height:48px;padding:0;border-radius:14px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.07);display:grid;place-items:center}
+.ib svg{width:26px;height:26px}
+.tot{flex:none;display:flex;align-items:center;gap:6px;font-size:20px;font-weight:600}
+.tot svg{width:26px;height:26px;fill:var(--gold)}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;padding:0 16px 16px;overflow-y:auto}
+.btn{min-height:52px;padding:8px 18px;border:0;border-radius:16px;background:var(--card);color:var(--ink);font-size:18px;font-weight:600;line-height:1.1;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.btn svg{width:28px;height:28px;flex:none}
+.btn.gold{background:var(--gold);color:#2b1d00}
+.btn.red{color:#991B1B}
+.home{align-items:center;justify-content:center;text-align:center;gap:16px}
+.home .art{width:min(500px,84%,70vh);height:auto;flex:none}
+.home h1{margin:0;font-size:clamp(34px,6vw,52px);line-height:1.05;font-weight:700;text-wrap:balance}
+.home p{margin:0 auto;max-width:36em;font-size:18px;color:var(--soft);text-wrap:balance}
+.games{width:100%;max-width:880px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.game{display:flex;align-items:center;gap:14px;min-height:124px;padding:14px 18px;border:0;border-radius:22px;background:var(--card);color:var(--ink);text-align:left;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.game:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.game svg{width:92px;height:92px;flex:none}
+.game b{display:block;font-size:22px;line-height:1.1;margin-bottom:4px}
+.game small{display:block;font-size:16px;line-height:1.3;color:var(--grey)}
+.link{min-height:44px;padding:6px 14px;border:2px solid rgba(255,255,255,.35);border-radius:14px;background:transparent;font-size:16px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.top h2{margin:0;font-size:clamp(24px,3.4vw,32px);line-height:1.05;font-weight:700}
+.top p{margin:4px 0 0;font-size:17px;color:var(--soft)}
+.dots{display:flex;flex-wrap:wrap;gap:6px}
+.dot{width:44px;height:44px;padding:0;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:transparent;font-size:17px;font-weight:600}
+.dot.done{border-color:var(--gold);background:rgba(241,194,50,.25)}
+.dot.cur{border-color:var(--gold);background:var(--gold);color:#2b1d00}
+.board{position:relative;flex:1 1 auto;min-height:250px;border-radius:22px;overflow:hidden;background:linear-gradient(90deg,var(--table) 50%,var(--glass) 50%);box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.board canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
+.tag{position:absolute;top:10px;padding:3px 10px;border-radius:10px;background:rgba(255,255,255,.82);color:#333;font-size:15px;font-weight:600;pointer-events:none}
+.tag.l{left:12px}.tag.r{left:calc(50% + 16px)}
+.dh{position:absolute;left:75%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:12px;background:rgba(34,34,34,.8);color:#fff;font-size:15px;white-space:nowrap;pointer-events:none}
+.dh svg{width:20px;height:20px}
+.msg{min-height:1.4em;margin:0;text-align:center;font-size:18px;font-weight:500}
+.ctl{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 22px}
+.grp{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.res{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 18px;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.res .tx{flex:1 1 260px}
+.res h3{margin:0;font-size:24px;line-height:1.1}
+.res p{margin:4px 0 0;font-size:17px;line-height:1.35}
+.stars{display:flex;gap:2px}
+.stars svg{width:32px;height:32px;stroke-width:1.2}
+.stars .on{fill:var(--gold);stroke:#7a5c00}.stars .off{fill:#d9d4cf;stroke:#b5aea8}
+.wrap{flex:1;min-height:0;overflow-y:auto;padding:2px 2px 8px;display:flex;flex-direction:column}
+.wrap .grid{margin:auto 0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.grid.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 8px 10px;border:0;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.card svg{width:100%;max-width:min(150px,20vh);height:auto;aspect-ratio:1}
+.card .nm{font-size:17px;font-weight:600}
+.card.yes{box-shadow:0 0 0 4px var(--gold),0 5px 0 rgba(0,0,0,.3)}
+.card.no{background:var(--dim)}
+.card .bd{position:absolute;top:8px;left:8px;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:600}
+.card.yes .bd{background:var(--gold);color:#2b1d00}
+.card.no .bd{background:#5f5f5f;color:#fff}
+.found{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:17px;min-height:44px}
+.found i{width:22px;height:22px;border-radius:50%;border:3px solid var(--gold)}
+.found i.on{background:var(--gold)}
+.found .btn{margin-left:auto}
+.ban{flex:none;display:flex;align-items:center;gap:14px;min-height:100px;padding:10px 16px;border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.pics{flex:none;display:flex;align-items:center;gap:4px}
+.pics svg{width:80px;height:80px}
+.mb{width:7px;height:78px;border-radius:4px;background:linear-gradient(#f8e08e,#C8960C)}
+.ban b{display:block;font-size:19px;line-height:1.15}
+.ban p{margin:3px 0 0;font-size:16px;line-height:1.35}
+.ov{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:16px;background:rgba(25,6,6,.55)}
+.sheet{width:min(540px,100%);max-height:100%;overflow:auto;padding:22px;border-radius:24px;background:var(--card);color:var(--ink);text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.sheet h2{margin:0 0 6px;font-size:clamp(26px,4vw,34px);line-height:1.05}
+.sheet p{margin:8px 0;font-size:17px}
+.sheet .stars{justify-content:center}
+.sheet .stars svg{width:46px;height:46px}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:14px}
+@media (max-width:600px){.games{grid-template-columns:minmax(0,1fr)}.grid,.grid.six{grid-template-columns:repeat(2,minmax(0,1fr))}.pics svg{width:58px;height:58px}.mb{height:56px}.btn{font-size:17px;padding:8px 14px}.tag{font-size:14px}.ban{gap:10px;padding:10px 12px}.dh{font-size:13px;padding:5px 9px;width:max-content;max-width:46%;white-space:normal;line-height:1.2}}
+@media (prefers-reduced-motion:reduce){.btn:active,.game:active{transform:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+ <defs>
+  <symbol id="star" viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.3l-5.8 3.1 1.2-6.5-4.8-4.5 6.5-.8z"/></symbol>
+  <linearGradient id="mirG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a87b06"/><stop offset=".5" stop-color="#f8e08e"/><stop offset="1" stop-color="#a87b06"/></linearGradient>
+  <radialGradient id="mg-red" cx=".36" cy=".32" r=".72"><stop offset="0" stop-color="#EFB5B3"/><stop offset=".55" stop-color="#D64541"/><stop offset="1" stop-color="#8B2D2A"/></radialGradient>
+  <radialGradient id="mg-blue" cx=".36" cy=".32" r=".72"><stop offset="0" stop-color="#B1CDE7"/><stop offset=".55" stop-color="#3B82C4"/><stop offset="1" stop-color="#26557F"/></radialGradient>
+  <radialGradient id="mg-yellow" cx=".36" cy=".32" r=".72"><stop offset="0" stop-color="#F9E7AD"/><stop offset=".55" stop-color="#F1C232"/><stop offset="1" stop-color="#9D7E21"/></radialGradient>
+  <radialGradient id="mg-white" cx=".36" cy=".32" r=".72"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".55" stop-color="#F2F2F2"/><stop offset="1" stop-color="#9D9D9D"/></radialGradient>
+  <radialGradient id="mg-green" cx=".36" cy=".32" r=".72"><stop offset="0" stop-color="#B7DAC4"/><stop offset=".55" stop-color="#4CA36B"/><stop offset="1" stop-color="#316A46"/></radialGradient>
+  <radialGradient id="mg-dark" cx=".36" cy=".32" r=".72"><stop offset="0" stop-color="#B5B5B5"/><stop offset=".55" stop-color="#474747"/><stop offset="1" stop-color="#2E2E2E"/></radialGradient>
+ </defs>
+</svg>
+<div id="app">
+ <header class="bar">
+  <button class="ib" id="homeB" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/><path d="M10 20v-6h4v6"/></svg></button>
+  <div class="ttl" id="ttl">Mirror Agent games</div>
+  <span class="tot" title="Stars earned"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#star"/></svg><span id="tot" aria-label="Stars earned">0</span></span>
+  <button class="ib" id="sndB" aria-label="Sound on" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path id="sndW" d="M15.5 9c1.4 1.6 1.4 4.4 0 6M18.5 6.5c2.8 3 2.8 8 0 11"/></svg></button>
+ </header>
+
+ <section id="home" class="screen home">
+  <svg class="art" id="heroArt" viewBox="0 0 222 108" role="img" aria-label="A left hand and a right hand on either side of a mirror"></svg>
+  <h1>Mirror Agent training</h1>
+  <p>Your hands are mirror twins: a left one and a right one. Things that come in a left and a right are called <b>chiral</b> (say KY-rul). Can you spot them?</p>
+  <div class="games">
+   <button class="game" id="goMatch"><svg id="artMatch" viewBox="0 0 100 100" aria-hidden="true"></svg><span><b>Can you make them match?</b><small>Turn a shape's mirror twin and try to stack it on the shape. Some snap into place. Handed ones never do.</small></span></button>
+   <button class="game" id="goHunt"><svg id="artHunt" viewBox="0 0 100 100" aria-hidden="true"></svg><span><b>Chirality hunt</b><small>Find the things that come in a left and a right: at home, in the toolbox, in nature and in molecules.</small></span></button>
+  </div>
+  <button class="link" id="newB">New player: clear the stars</button>
+ </section>
+
+ <section id="match" class="screen" hidden>
+  <div class="top">
+   <div><h2 id="mName">Block letter F</h2><p id="mPrompt">Turn the mirror twin. Can you make it stack on the shape?</p></div>
+   <div class="dots" id="mDots" role="group" aria-label="Shapes"></div>
+  </div>
+  <div class="board">
+   <canvas id="cv" tabindex="0" aria-label="Left: the shape. Right: its mirror twin. Drag, or use the arrow keys, to turn the twin."></canvas>
+   <span class="tag l">Shape</span><span class="tag r">Mirror twin</span>
+   <div class="dh" id="dh" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>Drag to turn the twin</div>
+  </div>
+  <p class="msg" id="mMsg" role="status"></p>
+  <div class="ctl" id="mCtl">
+   <div class="grp">
+    <button class="btn" data-turn="y"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3v26" stroke-dasharray="2.5 3.5"/><ellipse cx="16" cy="17" rx="11" ry="5.5"/><path d="M16.5 19.6l3.4 2.9-3.6 2.5"/></svg>Spin</button>
+    <button class="btn" data-turn="x"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16h26" stroke-dasharray="2.5 3.5"/><ellipse cx="16" cy="16" rx="5.5" ry="11"/><path d="M8 14.5l2.6 3.4 2.7-3.2"/></svg>Tip</button>
+    <button class="btn" data-turn="z"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24.8 9.6A11 11 0 1 1 16 5"/><path d="M13 2.2l3.3 2.8-2.9 3.1"/><circle cx="16" cy="16" r="1.6" fill="currentColor"/></svg>Twist</button>
+   </div>
+   <div class="grp">
+    <button class="btn red" id="cantB">It can never match!</button>
+    <button class="btn" id="hintB">Hint</button>
+   </div>
+  </div>
+  <div class="res" id="mRes" hidden>
+   <div class="stars" id="rStars"></div>
+   <div class="tx"><h3 id="rTitle">They match!</h3><p id="rText"></p></div>
+   <button class="btn gold" id="nextB">Next shape</button>
+  </div>
+ </section>
+
+ <section id="hunt" class="screen" hidden>
+  <div class="top">
+   <div><h2 id="hName">At home</h2><p id="hPrompt">Tap every handed thing: the ones that come in a left and a right.</p></div>
+   <div class="dots" id="hRounds" role="group" aria-label="Rounds"></div>
+  </div>
+  <div class="found" id="hFound" aria-live="polite"></div>
+  <div class="wrap"><div class="grid" id="hGrid"></div></div>
+  <div class="ban" id="hBan" role="status"></div>
+ </section>
+
+ <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Results"></div></div>
+</div>
+<script>
+{
+// ===== CORE START =====
+// 3D math and the puzzle shapes. No page code in here, so it can be tested on its own.
+const D2R=Math.PI/180;
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+const scl=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+const MIR=v=>[-v[0],v[1],v[2]];                       // the mirror: x -> -x
+const ID=[1,0,0,0];                                   // quaternions are [w,x,y,z]
+const qmul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
+const qnorm=q=>{const n=Math.hypot(q[0],q[1],q[2],q[3])||1;return[q[0]/n,q[1]/n,q[2]/n,q[3]/n]};
+const qaxis=(v,a)=>{const n=Math.hypot(v[0],v[1],v[2])||1,s=Math.sin(a/2)/n;return[Math.cos(a/2),v[0]*s,v[1]*s,v[2]*s]};
+const qconj=q=>[q[0],-q[1],-q[2],-q[3]];
+const qdot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];
+const qang=(a,b)=>2*Math.acos(Math.min(1,Math.abs(qdot(a,b))));
+const qmir=q=>[q[0],q[1],-q[2],-q[3]];                // M·R·M: the start pose that shows the exact mirror image
+const qslerp=(a,b,t)=>{let d=qdot(a,b);if(d<0){b=b.map(v=>-v);d=-d}if(d>.9995)return qnorm(a.map((v,i)=>v+(b[i]-v)*t));const th=Math.acos(d),s=Math.sin(th),wa=Math.sin((1-t)*th)/s,wb=Math.sin(t*th)/s;return a.map((v,i)=>v*wa+b[i]*wb)};
+const qmat=q=>{const[w,x,y,z]=q;return[1-2*(y*y+z*z),2*(x*y-w*z),2*(x*z+w*y),2*(x*y+w*z),1-2*(x*x+z*z),2*(y*z-w*x),2*(x*z-w*y),2*(y*z+w*x),1-2*(x*x+y*y)]};
+const mv=(m,v)=>[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];
+const qrot=(q,v)=>mv(qmat(q),v);
+const RX=a=>qaxis([1,0,0],a*D2R),RY=a=>qaxis([0,1,0],a*D2R),RZ=a=>qaxis([0,0,1],a*D2R);
+const CUBE_ROTS=(()=>{const out=[ID],gen=[RX(90),RY(90),RZ(90)];for(let i=0;i<out.length;i++)for(const g of gen){const q=qnorm(qmul(g,out[i]));if(!out.some(o=>qang(o,q)<1e-4))out.push(q)}return out})();
+
+function jacobi4(A){const a=A.map(r=>r.slice()),v=[[1,0,0,0],[0,1,0,0],[0,0,1,0],[0,0,0,1]];
+ for(let sw=0;sw<60;sw++){let off=0;for(let p=0;p<4;p++)for(let q=p+1;q<4;q++)off+=a[p][q]*a[p][q];if(off<1e-24)break;
+  for(let p=0;p<4;p++)for(let q=p+1;q<4;q++){if(a[p][q]===0)continue;
+   const th=(a[q][q]-a[p][p])/(2*a[p][q]),t=(th>=0?1:-1)/(Math.abs(th)+Math.sqrt(th*th+1)),c=1/Math.sqrt(t*t+1),s=t*c;
+   for(let k=0;k<4;k++){const x=a[k][p],y=a[k][q];a[k][p]=c*x-s*y;a[k][q]=s*x+c*y}
+   for(let k=0;k<4;k++){const x=a[p][k],y=a[q][k];a[p][k]=c*x-s*y;a[q][k]=s*x+c*y}
+   for(let k=0;k<4;k++){const x=v[k][p],y=v[k][q];v[k][p]=c*x-s*y;v[k][q]=s*x+c*y}}}
+ return{vals:[a[0][0],a[1][1],a[2][2],a[3][3]],vecs:v}}
+// Horn's method: the rotation q that best turns points A onto points B (both centred)
+function horn(A,B,W){const S=[0,0,0,0,0,0,0,0,0];
+ A.forEach((a,i)=>{const w=W?W[i]:1,b=B[i];for(let r=0;r<3;r++)for(let c=0;c<3;c++)S[r*3+c]+=w*a[r]*b[c]});
+ const[xx,xy,xz,yx,yy,yz,zx,zy,zz]=S;
+ const N=[[xx+yy+zz,yz-zy,zx-xz,xy-yx],[yz-zy,xx-yy-zz,xy+yx,zx+xz],[zx-xz,xy+yx,-xx+yy-zz,yz+zy],[xy-yx,zx+xz,yz+zy,-xx-yy+zz]];
+ const{vals,vecs}=jacobi4(N);let k=0;for(let i=1;i<4;i++)if(vals[i]>vals[k])k=i;
+ return qnorm([vecs[0][k],vecs[1][k],vecs[2][k],vecs[3][k]])}
+function fit(src,dst,W){const w=W||src.map(()=>1),tw=w.reduce((a,b)=>a+b,0);let cs=[0,0,0],cd=[0,0,0];
+ src.forEach((p,i)=>{cs=add(cs,scl(p,w[i]/tw));cd=add(cd,scl(dst[i],w[i]/tw))});
+ const q=horn(src.map(p=>sub(p,cs)),dst.map(p=>sub(p,cd)),w);return{q,u:sub(cd,qrot(q,cs))}}
+
+const qk=p=>p.map(v=>Math.round(v*4)).join(',');
+function cubeFaces(cs){const set=new Set(cs.map(qk)),F=[],DIRS=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+ cs.forEach((c,ci)=>DIRS.forEach(n=>{if(set.has(qk(add(c,n))))return;
+  const ax=[0,1,2].filter(k=>!n[k]),a=[0,0,0],b=[0,0,0];a[ax[0]]=1;b[ax[1]]=1;
+  const ctr=add(c,scl(n,.5));
+  F.push({ci,n,c:ctr,pts:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([s,t])=>add(ctr,add(scl(a,s/2),scl(b,t/2))))})}));
+ return F}
+function cubes(list,col){const n=list.length,c=[0,1,2].map(k=>list.reduce((s,p)=>s+p[k],0)/n),cs=list.map(p=>sub(p,c));
+ return{kind:'cube',col,cubes:cs,faces:cubeFaces(cs),R:Math.max(...cs.map(p=>Math.hypot(p[0],p[1],p[2])))+.87}}
+function balls(atoms,bonds,stick){const n=atoms.length,c=[0,1,2].map(k=>atoms.reduce((s,a)=>s+a.p[k],0)/n);
+ atoms=atoms.map(a=>Object.assign({},a,{p:sub(a.p,c)}));
+ return{kind:'ball',atoms,bonds,stick,R:Math.max(...atoms.map(a=>Math.hypot(a.p[0],a.p[1],a.p[2])+a.r))}}
+const BALLC={red:'#D64541',blue:'#3B82C4',yellow:'#F1C232',white:'#F2F2F2',green:'#4CA36B'};
+const TET=[[1,1,1],[-1,1,-1],[1,-1,-1],[-1,-1,1]].map(v=>scl(v,1.3/Math.sqrt(3)));
+const tetra=cols=>balls([{p:[0,0,0],r:.42,c:'#474747',l:'C'}].concat(cols.map((c,i)=>({p:TET[i],r:.36,c:BALLC[c],l:c}))),cols.map((c,i)=>[0,i+1,1]),.16);
+const hsl2hex=(h,s,l)=>{const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l),c=l-a*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(c*255).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};
+// a right-handed spring of 15 rainbow beads, two turns, rising up the y axis
+const helix=()=>{const n=15,a=[];for(let k=0;k<n;k++){const t=k*4*Math.PI/(n-1);a.push({p:[1.1*Math.cos(t),-1.75+3.5*k/(n-1),-1.1*Math.sin(t)],r:.27,c:hsl2hex(300*k/(n-1),.78,.52),l:'b'+k})}
+ return balls(a,a.slice(1).map((_,k)=>[k,k+1,1]),.13)};
+// (R)-carvone: the same 3D model as Figure 5 of the stations handout (RDKit conformer, C–C bond = 1 unit)
+const CARV={"smiles":"CC1=CC[C@H](CC1=O)C(=C)C","stereocenter":4,"ring":[1,2,3,4,5,6],"o":7,"sub":8,"atoms":[{"el":"C","p":[2.101,1.281,-0.107]},{"el":"C","p":[1.27,0.758,-0.001]},{"el":"C","p":[1.247,-0.123,0.093]},{"el":"C","p":[0.417,-0.661,0.168]},{"el":"C","p":[-0.407,-0.161,-0.156]},{"el":"C","p":[-0.416,0.77,0.243]},{"el":"C","p":[0.423,1.264,0.018]},{"el":"O","p":[0.422,2.067,-0.1]},{"el":"C","p":[-1.245,-0.703,-0.002]},{"el":"C","p":[-1.868,-0.51,0.6]},{"el":"C","p":[-1.361,-1.491,-0.599]},{"el":"H","p":[2.098,1.636,-0.736]},{"el":"H","p":[2.168,1.762,0.429]},{"el":"H","p":[2.687,0.858,-0.097]},{"el":"H","p":[1.863,-0.493,0.105]},{"el":"H","p":[0.338,-0.869,0.857]},{"el":"H","p":[0.505,-1.262,-0.225]},{"el":"H","p":[-0.345,-0.074,-0.875]},{"el":"H","p":[-0.974,1.146,-0.022]},{"el":"H","p":[-0.471,0.755,0.965]},{"el":"H","p":[-1.822,0.052,1.042]},{"el":"H","p":[-2.455,-0.916,0.673]},{"el":"H","p":[-1.999,-1.817,-0.499]},{"el":"H","p":[-0.846,-1.982,-0.478]},{"el":"H","p":[-1.329,-1.288,-1.292]}],"bonds":[[0,1,1],[1,2,2],[2,3,1],[3,4,1],[4,5,1],[5,6,1],[6,7,2],[4,8,1],[8,9,2],[8,10,1],[6,1,1],[0,11,1],[0,12,1],[0,13,1],[2,14,1],[3,15,1],[3,16,1],[4,17,1],[5,18,1],[5,19,1],[9,20,1],[9,21,1],[10,22,1],[10,23,1],[10,24,1]]};
+const carvone=()=>balls(CARV.atoms.map((a,i)=>({p:a.p,r:a.el==='H'?.17:.3,c:i===CARV.stereocenter?'#F1C232':{C:'#474747',O:'#D42A20',H:'#F2F2F2'}[a.el],l:a.el})),CARV.bonds,.11);
+
+const PUZ=[
+ {n:'Block letter F',m:cubes([[0,0,0],[0,1,0],[0,2,0],[0,3,0],[0,4,0],[1,4,0],[2,4,0],[1,2,0]],'#3B82C4'),RL:ID,chiral:false,
+  hint:'Try Spin. Keep spinning!',
+  res:'Spin a backwards F around and it turns into an F. A flat shape can always match its mirror twin.'},
+ {n:'Corner blocks',m:cubes([[0,0,0],[1,0,0],[0,1,0],[0,0,1]],'#4CA36B'),RL:RY(45),chiral:false,
+  hint:'Look where the arms point. Try Spin.',
+  res:'It has a mirror line down its middle, so it can stack on its mirror twin. Not handed!'},
+ {n:'Twisty blocks',m:cubes([[0,0,0],[1,0,0],[1,1,0],[1,1,1]],'#E8873A'),RL:RY(40),chiral:true,
+  hint:'Try every button. If nothing works, maybe it can never match.',
+  res:'These blocks twist one way and the twin twists the other way, like your left and right hands. It is handed.'},
+ {n:'Flat L',m:cubes([[0,0,0],[1,0,0],[2,0,0],[2,0,1]],'#8E6BBF'),RL:RY(30),chiral:false,
+  hint:'Flat things can flip over. Try Twist two times.',
+  res:'Flip it over and it matches! A flat shape is never handed.'},
+ {n:'Rainbow spring',m:helix(),RL:RX(-14),chiral:true,fit:'all',thr:99,
+  hint:'Follow the colors up the spring. Which way does each one wind?',
+  res:'A spring winds one way and its mirror twin winds the other way. See how the two coils cross instead of lining up? Springs are handed!'},
+ {n:'Molecule with two reds',m:tetra(['blue','yellow','red','red']),RL:qmul(RZ(90),RY(45)),chiral:false,
+  hint:'Try Spin two times.',
+  res:'The two red balls just traded places, and nobody can tell! With two balls the same, it matches its twin.'},
+ {n:'Molecule with four colors',m:tetra(['blue','yellow','red','white']),RL:qmul(RZ(90),RY(45)),chiral:true,fit:[0,1,2],
+  hint:'Put blue and yellow in place first. Then look at red and white.',
+  res:'Four different colors around the middle make it handed. Chemists call this chiral.'},
+ {n:'Carvone',m:carvone(),RL:ID,chiral:true,fit:[0,1,2,3,4,5,6,7],
+  hint:'Watch the gold carbon. Can you line up all four of its arms?',
+  res:'Carvone is a real molecule, and the gold carbon makes it handed. This one smells like spearmint. Its mirror twin smells like caraway, the seeds in rye bread.'}
+];
+
+// Match rotations S (body frame): S·M·p is the shape again. None exist for a chiral shape.
+function symCubes(m){const set=new Set(m.cubes.map(qk));return CUBE_ROTS.filter(S=>m.cubes.every(p=>set.has(qk(qrot(S,MIR(p))))))}
+function permsOf(groups,n){const out=[],sig=new Array(n);
+ const perm=a=>a.length<2?[a.slice()]:a.flatMap((x,i)=>perm(a.slice(0,i).concat(a.slice(i+1))).map(p=>[x].concat(p)));
+ const gp=groups.map(perm);
+ const rec=k=>{if(k===groups.length){out.push(sig.slice());return}for(const p of gp[k]){groups[k].forEach((i,j)=>{sig[i]=p[j]});rec(k+1)}};
+ rec(0);return out}
+function symBalls(m){const by={};m.atoms.forEach((a,i)=>{(by[a.l]=by[a.l]||[]).push(i)});const groups=Object.values(by);
+ let cnt=1;for(const g of groups)for(let k=2;k<=g.length;k++)cnt*=k;if(cnt>720)return null;
+ const out=[],dst=m.atoms.map(a=>a.p);
+ for(const sig of permsOf(groups,m.atoms.length)){const src=sig.map(j=>MIR(m.atoms[j].p)),{q,u}=fit(src,dst);
+  let err=0;src.forEach((p,i)=>{err=Math.max(err,dist(add(qrot(q,p),u),dst[i]))});
+  if(err<1e-3&&!out.some(o=>qang(o,q)<1e-3))out.push(q)}
+ return out}
+// The closest try for a chiral shape: the best overlay, plus the parts that never line up
+function closeCubes(m){const set=new Set(m.cubes.map(qk));let best=null;
+ for(const S of CUBE_ROTS){const T=m.cubes.map(p=>qrot(S,MIR(p)));
+  for(const a of T)for(const b of m.cubes){const u=sub(b,a),bad=new Set();T.forEach((p,i)=>{if(!set.has(qk(add(p,u))))bad.add(i)});
+   const s=-bad.size-.01*Math.hypot(u[0],u[1],u[2]);if(!best||s>best.s)best={s,S,u,bad}}}
+ return best}
+function closeBalls(m,idx,thr=.3){const{q,u}=fit(idx.map(i=>MIR(m.atoms[i].p)),idx.map(i=>m.atoms[i].p)),bad=new Set();let ss=0;
+ m.atoms.forEach((a,i)=>{const p=add(qrot(q,MIR(a.p)),u);let d=1e9;for(const b of m.atoms)if(b.l===a.l)d=Math.min(d,dist(p,b.p));ss+=d*d;if(d>thr&&a.l!=='H')bad.add(i)});
+ return{S:q,u,bad,rms:Math.sqrt(ss/m.atoms.length)}}
+PUZ.forEach(P=>{const m=P.m;P.sym=(m.kind==='cube'?symCubes(m):symBalls(m))||[];
+ if(P.chiral)P.close=m.kind==='cube'?closeCubes(m):closeBalls(m,P.fit==='all'?m.atoms.map((a,i)=>i):P.fit,P.thr)});
+const SNAP=35*D2R;                                    // a twin within 35 degrees of a match snaps into place
+const TURNS={y:RY(90),x:RX(90),z:RZ(-90)};            // Spin, Tip, Twist: quarter turns about the table's axes
+function nearestMatch(P,q){let T=null,best=Infinity;for(const S of P.sym){const t=qmul(P.RL,S),a=qang(q,t);if(a<best){best=a;T=t}}return[T,best]}
+// ===== CORE END =====
+
+// ===== PICTURES (100 x 100 SVG drawings) =====
+const INK='#2b2b2b';
+const sil=(s,f,w=5)=>`<g fill="${INK}" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round">${s}</g><g fill="${f}">${s}</g>`;
+const ln=(d,w=2.5,c=INK,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${x}/>`;
+const pa=(d,f,x='')=>`<path d="${d}" fill="${f}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"${x}/>`;
+// a coil seen from the side, split into front and back runs; front runs slope up to the right (right-handed)
+function coil(turns,amp,y0,y1,ph){const F=[],B=[];let run=[],fr=null,prev=null;const n=Math.round(turns*48);
+ for(let i=0;i<=n;i++){const t=turns*2*Math.PI*i/n+ph,p=(50+amp*Math.sin(t)).toFixed(1)+' '+(y0+(y1-y0)*i/n).toFixed(1),on=Math.cos(t)>0;
+  if(on!==fr){if(run.length>1)(fr?F:B).push(run);run=prev?[prev]:[];fr=on}run.push(p);prev=p}
+ if(run.length>1)(fr?F:B).push(run);const d=a=>a.map(r=>'M'+r.join('L')).join('');return{f:d(F),b:d(B)}}
+const ART={
+ glove:()=>sil('<rect x="31" y="22" width="10" height="34" rx="5"/><rect x="41.5" y="13" width="10" height="42" rx="5"/><rect x="52" y="16" width="10" height="40" rx="5"/><rect x="62" y="26" width="9" height="30" rx="4.5"/><rect x="17" y="48" width="11" height="28" rx="5.5" transform="rotate(-35 22.5 62)"/><rect x="30" y="44" width="41" height="38" rx="10"/>','#3B82C4')
+  +sil('<rect x="27" y="76" width="47" height="18" rx="5"/>','#fff')+ln('M31 82.5H70M31 88H70',2.4,'#3B82C4')+ln('M43 50v13M51.5 48v15M60 50v13',1.6,'#1d5a94',' stroke-dasharray="2 3"'),
+ shoe:()=>sil('<path d="M42 7C30 7 25 17 26 30C27 42 33 50 34 60C35 72 34 88 48 92C62 95 67 86 66 72C65 60 70 50 72 38C74 24 68 14 58 10C52 8 47 7 42 7Z"/>','#D64541')
+  +pa('M31 24C34 15 43 12 52 12C61 12 67 18 69 27C59 22 41 21 31 24Z','#fff')+`<ellipse cx="50" cy="74" rx="9" ry="13" fill="#5b1c1c" stroke="${INK}" stroke-width="2.5"/>`+ln('M42 32L58 42M58 32L42 42M42 44L58 54M58 44L42 54',2.6,'#fff'),
+ scissors:()=>sil('<path d="M45.5 56.2L27 8Q44 26 54.5 51.8Z"/>','#C9D1D9')
+  +sil('<path d="M47.1 55.9L52.9 52.1L64.9 70.1L59.1 73.9Z"/><path fill-rule="evenodd" d="M53 82a16 11 0 1 0 32 0a16 11 0 1 0-32 0ZM59 82a10 6 0 1 0 20 0a10 6 0 1 0-20 0Z"/>','#E8873A')
+  +sil('<path d="M54.5 56.2L73 8Q56 26 45.5 51.8Z"/>','#DDE3E8')
+  +sil('<path d="M47.1 52L52.9 56L40.9 73L35.1 69Z"/><path fill-rule="evenodd" d="M22 80a11 11 0 1 0 22 0a11 11 0 1 0-22 0ZM27 80a6 6 0 1 0 12 0a6 6 0 1 0-12 0Z"/>','#E8873A')
+  +`<circle cx="50" cy="54" r="3.6" fill="#fff" stroke="${INK}" stroke-width="2.2"/>`,
+ spoon:()=>sil('<ellipse cx="50" cy="28" rx="16" ry="22"/><rect x="45.5" y="44" width="9" height="50" rx="4.5"/>','#C9D1D9')+'<ellipse cx="50" cy="29" rx="10" ry="15" fill="#e9eef3"/>',
+ ball:()=>sil('<circle cx="50" cy="52" r="38"/>','#fff')+pa('M50 14C30 32 30 72 50 90C41 70 41 34 50 14Z','#D64541')+pa('M50 14C70 32 70 72 50 90C59 70 59 34 50 14Z','#D64541')+pa('M50 14C41 34 41 70 50 90C59 70 59 34 50 14Z','#3B82C4')+`<circle cx="50" cy="15" r="4.5" fill="#F1C232" stroke="${INK}" stroke-width="2.2"/>`,
+ fork:()=>sil('<rect x="35" y="8" width="5" height="30" rx="2.5"/><rect x="43.3" y="8" width="5" height="30" rx="2.5"/><rect x="51.7" y="8" width="5" height="30" rx="2.5"/><rect x="60" y="8" width="5" height="30" rx="2.5"/><path d="M35 30H65V36C65 44 58 48 54.5 50V90A4.5 4.5 0 0 1 45.5 90V50C42 48 35 44 35 36Z"/>','#C9D1D9'),
+ sock:()=>sil('<path d="M30 6H58V50C58 55 61 58 66 59L80 62C93 65 94 88 80 90H46C30 90 25 78 28 64C29 58 30 54 30 48Z"/>','#4CA36B')
+  +'<path d="M31 11H57V15H31ZM31 19H57V23H31Z" fill="#fff"/>'+pa('M77 61.5C91 64 95 86 80 89.5C84 80 83 68 77 61.5Z','#a6dcb8')+pa('M28.8 63C27 77 33 89 46 90C40 84 36 76 36 65Z','#a6dcb8'),
+ mug:()=>ln('M37 20C33 14 41 10 37 4M49 20C45 14 53 10 49 4',2.2,'#8a8a8a')+sil('<path d="M66 38C86 38 88 74 66 74V64C77 64 77 48 66 48Z"/><rect x="22" y="26" width="46" height="62" rx="8"/>','#F1C232')
+  +'<path d="M45 66C35 58 35 48 41 47C44 46.5 45 49 45 50.5C45 49 46 46.5 49 47C55 48 55 58 45 66Z" fill="#D64541"/>',
+ screw:()=>{let t='';for(let y=30;y<=78;y+=8)t+=`M37 ${y+4}L63 ${y-4}`;
+  return sil('<path d="M41 22H59V80L50 96L41 80Z"/>','#E0B44B')+ln(t,6.5)+ln(t,3,'#E0B44B')+sil('<rect x="28" y="8" width="44" height="15" rx="6"/>','#E0B44B')+ln('M39 15.5H61',3)},
+ spring:()=>{const c=coil(4.5,24,90,12,0);return ln(c.b,7.5)+ln(c.b,4,'#8b97a3')+ln(c.f,7.5)+ln(c.f,4,'#d8dee4')},
+ die:()=>{const pip=(m,u,v,r,c)=>`<ellipse cx="${u}" cy="${v}" rx="${r}" ry="${r}" fill="${c}" transform="matrix(${m})"/>`,L='34 18 0 42 16 28',Rt='34 -18 0 42 50 46',T='34 -18 34 18 16 28';
+  return `<g stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><path d="M50 10L84 28L50 46L16 28Z" fill="#fff"/><path d="M16 28L50 46V88L16 70Z" fill="#ececec"/><path d="M50 46L84 28V70L50 88Z" fill="#d6d6d6"/></g>`
+   +pip(T,.5,.5,.13,'#D64541')+pip(L,.28,.28,.1,INK)+pip(L,.72,.72,.1,INK)+pip(Rt,.25,.25,.09,INK)+pip(Rt,.5,.5,.09,INK)+pip(Rt,.75,.75,.09,INK)},
+ pinwheel:()=>sil('<rect x="47.5" y="40" width="5" height="56" rx="2.5"/>','#A0703D')+['#D64541','#F1C232','#3B82C4','#4CA36B'].map((c,k)=>pa('M50 40L50 6C62 6 72 14 74 26Z',c,` transform="rotate(${k*90} 50 40)"`)).join('')+`<circle cx="50" cy="40" r="4.5" fill="#fff" stroke="${INK}" stroke-width="2.5"/>`,
+ ladder:()=>sil('<rect x="25" y="5" width="9" height="90" rx="3"/><rect x="66" y="5" width="9" height="90" rx="3"/>'+[17,33,49,65,81].map(y=>`<rect x="30" y="${y}" width="40" height="6" rx="2"/>`).join(''),'#C08A4E'),
+ bucket:()=>ln('M24 38C24 4 76 4 76 38',3)+sil('<path d="M20 36H80L72 92H28Z"/>','#3B82C4')+'<path d="M22.6 54H77.4L76.3 62H23.7Z" fill="#F1C232"/>'+sil('<ellipse cx="50" cy="36" rx="30" ry="7"/>','#2a6aa6'),
+ kite:()=>ln('M50 80V98',2.5)+`<g stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><path d="M50 6L20 38H50Z" fill="#D64541"/><path d="M50 6L80 38H50Z" fill="#D64541"/><path d="M20 38L50 80V38Z" fill="#F1C232"/><path d="M80 38L50 80V38Z" fill="#F1C232"/><path d="M43 84L50 88L57 84V92L50 88L43 92Z" fill="#3B82C4"/></g>`,
+ hammer:()=>sil('<rect x="45" y="26" width="10" height="68" rx="4"/>','#C08A4E')+sil('<rect x="44" y="70" width="12" height="24" rx="4"/>','#D64541')+sil('<path d="M18 12H52V32H18Z"/><path d="M50 12H62C75 12 84 20 87 33C79 27 70 25 62 30L50 32Z"/>','#9AA3AD'),
+ snail:()=>{let d='';for(let i=0;i<=60;i++){const th=i/60*3.6*Math.PI,r=2+21*i/60;d+=(i?'L':'M')+(44+r*Math.cos(th)).toFixed(1)+' '+(50-r*Math.sin(th)).toFixed(1)}
+  return sil('<path d="M8 86C8 76 28 74 56 76H72C78 64 84 56 89 58C94 60 93 72 89 80C87 86 81 89 72 89H13C10 89 8 88 8 86Z"/>','#CDB592')+ln('M84 60L80 44M89 60L93 46',2.5)
+   +`<circle cx="80" cy="43" r="3.5" fill="${INK}"/><circle cx="93" cy="45" r="3.5" fill="${INK}"/>`+sil('<circle cx="44" cy="50" r="27"/>','#E8873A')+ln(d,3,'#9b4d16')},
+ hand:()=>sil('<rect x="30" y="20" width="10" height="36" rx="5" transform="rotate(-8 35 56)"/><rect x="41" y="11" width="10" height="44" rx="5" transform="rotate(-2 46 55)"/><rect x="52" y="13" width="10" height="42" rx="5" transform="rotate(3 57 55)"/><rect x="62" y="23" width="9" height="32" rx="4.5" transform="rotate(10 66.5 55)"/><rect x="15" y="44" width="11" height="28" rx="5.5" transform="rotate(-42 20.5 58)"/><rect x="29" y="44" width="42" height="36" rx="12"/><rect x="36" y="72" width="29" height="24" rx="5"/>','#F2C29B')
+  +ln('M37 63C45 67 54 67 61 62',1.6,'#b8805a')+ln('M35 53C41 57 47 58 53 57',1.4,'#b8805a'),
+ dna:()=>{const a=coil(2.2,20,92,8,0),b=coil(2.2,20,92,8,Math.PI),cols=['#F1C232','#4CA36B','#E8873A','#8E6BBF'];let r='';
+  for(let k=1;k<14;k++){const t=2.2*2*Math.PI*k/14,y=(92-84*k/14).toFixed(1),x=20*Math.sin(t);if(Math.abs(x)>3)r+=ln(`M${(50+x).toFixed(1)} ${y}L${(50-x).toFixed(1)} ${y}`,3.5,cols[k%4])}
+  return ln(a.b,6.5)+ln(a.b,3.5,'#86afd9')+ln(b.b,6.5)+ln(b.b,3.5,'#e79a96')+r+ln(a.f,6.5)+ln(a.f,3.5,'#3B82C4')+ln(b.f,6.5)+ln(b.f,3.5,'#D64541')},
+ crab:()=>ln('M30 66L16 74L12 86M32 70L22 80L20 92M68 66L84 74L88 86M66 70L78 80L80 92',3)+ln('M42 48L40 34M58 48L60 34',2.5)
+  +`<circle cx="40" cy="32" r="4" fill="${INK}"/><circle cx="60" cy="32" r="4" fill="${INK}"/>`
+  +sil('<rect x="16" y="44" width="6" height="16" rx="3" transform="rotate(40 19 52)"/><path d="M19 46C12 44 9 37 12 32C15 36 18 38 22 38C20 34 19 31 21 28C26 32 26 40 23 45Z"/>','#E8673A')
+  +sil('<rect x="74" y="40" width="8" height="18" rx="4" transform="rotate(-35 78 49)"/><path d="M78 42C70 30 74 12 90 10C96 10 99 14 98 18C92 16 86 18 84 24C90 22 96 24 97 30C92 38 86 42 78 42Z"/>','#F6E7C1')
+  +sil('<ellipse cx="50" cy="60" rx="26" ry="15"/>','#E8673A'),
+ starfish:()=>{let d='';for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?18:44;d+=(k?'L':'M')+(50+r*Math.cos(a)).toFixed(1)+' '+(54+r*Math.sin(a)).toFixed(1)}
+  let dots='<circle cx="50" cy="54" r="4"/>';for(let k=0;k<5;k++){const a=-Math.PI/2+k*2*Math.PI/5;dots+=`<circle cx="${(50+26*Math.cos(a)).toFixed(1)}" cy="${(54+26*Math.sin(a)).toFixed(1)}" r="3"/>`}
+  return sil(`<path d="${d}Z"/>`,'#E8873A',7)+`<g fill="#f7c58a">${dots}</g>`},
+ apple:()=>sil('<rect x="47.5" y="10" width="5" height="22" rx="2.5"/>','#7a4a21')+sil('<path d="M50 30C42 22 20 22 17 44C14 66 30 90 50 86C70 90 86 66 83 44C80 22 58 22 50 30Z"/>','#D64541'),
+ butterfly:()=>{const g=`<g stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"><path d="M47 42C36 14 12 8 9 24C6 40 24 50 47 50Z" fill="#8E6BBF"/><path d="M47 52C30 52 15 62 19 77C23 90 40 82 47 62Z" fill="#F29AB6"/><circle cx="24" cy="28" r="5" fill="#F1C232"/><circle cx="30" cy="70" r="4" fill="#F1C232"/></g>`;
+  return ln('M48 32C46 22 42 16 36 13M52 32C54 22 58 16 64 13',2.5)+g+`<g transform="translate(100 0) scale(-1 1)">${g}</g>`+sil('<ellipse cx="50" cy="52" rx="4.5" ry="24"/>','#4a3b33')},
+ flower:()=>{let p='';for(let k=0;k<6;k++)p+=`<ellipse cx="50" cy="22" rx="9" ry="14" transform="rotate(${k*60} 50 38)"/>`;
+  return sil('<rect x="47.5" y="46" width="5" height="50" rx="2.5"/><path d="M50 78C40 66 28 66 22 72C30 80 42 82 50 78Z"/><path d="M50 78C60 66 72 66 78 72C70 80 58 82 50 78Z"/>','#4CA36B')+sil(p,'#F29AB6')+sil('<circle cx="50" cy="38" r="9"/>','#F1C232')}
+};
+// a carbon with four balls: [top, front, back left, back right], seen a little from above
+function molArt(cols){const c=Math.cos(20*D2R),s=Math.sin(20*D2R),r=Math.sqrt(2/3),dirs=[[0,1,0],[0,-1/3,Math.sqrt(8)/3],[-r,-1/3,-Math.sqrt(2)/3],[r,-1/3,-Math.sqrt(2)/3]];
+ const P=dirs.map(([x,y,z],i)=>{const zz=y*s+z*c;return{x:50+31*x,y:54-31*(y*c-z*s),z:zz,r:+(10.5*(1+.2*zz)).toFixed(1),col:cols[i]}});   // nearer balls drawn bigger
+ let o=P.map(p=>{const d=`M50 54L${p.x.toFixed(1)} ${p.y.toFixed(1)}`;return ln(d,7.5)+ln(d,4,'#aab3bb')}).join('');
+ P.push({x:50,y:54,z:0,r:12,col:'dark'});P.sort((a,b)=>a.z-b.z);
+ return o+P.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.r}" fill="url(#mg-${p.col})" stroke="${INK}" stroke-width="2"/>`).join('')}
+const art=it=>it.mol?molArt(it.mol):ART[it.id]();
+const svgOf=(inner,flip)=>`<svg viewBox="0 0 100 100" aria-hidden="true">${flip?`<g transform="translate(100 0) scale(-1 1)">${inner}</g>`:inner}</svg>`;
+const mline=L=>`<line x1="${L[0]}" y1="${L[1]}" x2="${L[2]}" y2="${L[3]}" stroke="#C8960C" stroke-width="3.5" stroke-dasharray="7 5" stroke-linecap="round"/>`;
+
+const SAME='Two matching halves, so it is the same as its mirror twin.';
+const ROUNDS=[
+ {name:'At home',items:[
+  {id:'glove',name:'Glove',ch:1,why:'A left glove and a right glove are mirror twins. Turn them any way you like: they never stack.'},
+  {id:'shoe',name:'Shoe',ch:1,why:'The mirror twin of a right shoe is a left shoe. That is why shoes come in pairs.'},
+  {id:'scissors',name:'Scissors',ch:1,why:'Scissors are handed. Lefty scissors are the mirror twin of righty scissors.'},
+  {id:'spoon',name:'Spoon',ch:0,k:'line',L:[50,3,50,97],why:'The gold line splits it into two matching halves, so a spoon is the same as its mirror twin.'},
+  {id:'ball',name:'Ball',ch:0,k:'line',L:[50,8,50,96],why:'A ball looks just the same in a mirror.'},
+  {id:'fork',name:'Fork',ch:0,k:'line',L:[50,3,50,97],why:SAME},
+  {id:'sock',name:'Sock',ch:0,k:'flip',why:'Tricky! A plain sock fits either foot. Flip it over and it lies right on top of its mirror twin.'},
+  {id:'mug',name:'Mug',ch:0,k:'turn',why:'Tricky! Turn the mug around and you get its mirror twin. Same mug.'}]},
+ {name:'Toolbox and toy box',items:[
+  {id:'screw',name:'Screw',ch:1,why:'The thread winds one way. In its mirror twin it winds the other way.'},
+  {id:'spring',name:'Spring',ch:1,why:'A spring winds one way, like a screw. Its mirror twin winds the other way.'},
+  {id:'die',name:'Die',ch:1,why:'Tricky! The 1, 2 and 3 go around the corner one way. In the mirror twin they go around the other way.'},
+  {id:'pinwheel',name:'Pinwheel',ch:1,why:'All the blades curl the same way. Its mirror twin curls the other way and spins the other way.'},
+  {id:'ladder',name:'Ladder',ch:0,k:'line',L:[50,2,50,98],why:SAME},
+  {id:'bucket',name:'Bucket',ch:0,k:'line',L:[50,4,50,96],why:SAME},
+  {id:'kite',name:'Kite',ch:0,k:'line',L:[50,2,50,99],why:'The gold line splits it into two matching halves.'},
+  {id:'hammer',name:'Hammer',ch:0,k:'turn',why:'Tricky! Turn the hammer around and you get its mirror twin.'}]},
+ {name:'Nature',items:[
+  {id:'snail',name:'Snail',ch:1,why:'A snail shell winds one way. Most snails wind to the right.'},
+  {id:'hand',name:'Hand',ch:1,why:'Your hands are the most famous mirror twins of all. The word chiral comes from the Greek word for hand.'},
+  {id:'dna',name:'DNA',ch:1,why:'DNA is a twisted ladder. It almost always twists to the right, never the mirror way.'},
+  {id:'crab',name:'Fiddler crab',ch:1,why:'A fiddler crab has one giant claw. Some are lefties and some are righties.'},
+  {id:'starfish',name:'Starfish',ch:0,k:'line',L:[50,6,50,96],why:'A starfish has five mirror lines. Here is one of them.'},
+  {id:'apple',name:'Apple',ch:0,k:'line',L:[50,4,50,96],why:SAME},
+  {id:'butterfly',name:'Butterfly',ch:0,k:'line',L:[50,4,50,96],why:'The left wings are mirror twins of the right wings, so the whole butterfly matches its twin.'},
+  {id:'flower',name:'Flower',ch:0,k:'line',L:[50,4,50,98],why:'This flower has a mirror line. Lots of flowers do.'}]},
+ {name:'Molecules',mol:1,items:[
+  {id:'m1',name:'Molecule A',mol:['red','blue','yellow','white'],ch:1},
+  {id:'m2',name:'Molecule B',mol:['blue','yellow','red','red'],ch:0,k:'line',L:[50,4,50,96]},
+  {id:'m3',name:'Molecule C',mol:['green','red','blue','yellow'],ch:1},
+  {id:'m4',name:'Molecule D',mol:['white','blue','blue','blue'],ch:0,k:'line',L:[50,4,50,96]},
+  {id:'m5',name:'Molecule E',mol:['yellow','green','white','blue'],ch:1},
+  {id:'m6',name:'Molecule F',mol:['red','green','white','white'],ch:0,k:'line',L:[50,4,50,96]}]}
+];
+ROUNDS[3].items.forEach(it=>{it.why=it.ch?'Four different colors around the middle carbon, so it is handed. Its mirror twin can never stack on it.'
+ :(new Set(it.mol).size===2?'Three balls are the same color, so it has a mirror line and matches its twin.':'Two balls are the same color, so it has a mirror line and matches its twin.')});
+
+// ===== PAGE =====
+const $=s=>document.querySelector(s);
+const RM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);
+const hex=c=>{c=c.replace('#','');return[0,2,4].map(i=>parseInt(c.substr(i,2),16))};
+const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'};
+const shade=(c,k)=>'rgb('+hex(c).map(v=>Math.round(Math.min(255,v*k))).join(',')+')';
+const cssv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||'#fff';
+const starsHTML=n=>[0,1,2].map(i=>`<svg viewBox="0 0 24 24" class="${i<n?'on':'off'}" aria-hidden="true"><use href="#star"/></svg>`).join('');
+
+// --- animation loop ---
+let raf=0,parts=[],view='home';
+const tweens=[];
+const ease=k=>k<.5?2*k*k:1-((-2*k+2)**2)/2;
+function kick(){if(!raf)raf=requestAnimationFrame(tick)}
+function tween(dur,step,done){if(RM||dur<=0){step(1);kick();if(done)done();return}tweens.push({t0:performance.now(),dur,step,done});kick()}
+function tick(now){raf=0;
+ for(const tw of tweens.slice()){const k=Math.max(0,Math.min(1,(now-tw.t0)/tw.dur));tw.step(ease(k));if(k>=1){tweens.splice(tweens.indexOf(tw),1);if(tw.done)tw.done()}}
+ drawMatch(now);if(tweens.length||parts.length||(view==='match'&&M.stage==='closest'&&!RM))kick()}
+
+// --- canvas and 3D drawing ---
+const cv=$('#cv'),ctx=cv.getContext('2d'),off=document.createElement('canvas'),octx=off.getContext('2d');
+let CW=0,CH=0,DPR=1;
+function sizeCanvas(){const r=cv.getBoundingClientRect();DPR=Math.min(window.devicePixelRatio||1,2.5);CW=r.width;CH=r.height;
+ for(const c of [cv,off]){c.width=Math.max(1,Math.round(CW*DPR));c.height=Math.max(1,Math.round(CH*DPR))}ctx.setTransform(DPR,0,0,DPR,0,0);kick()}
+const cvObserver=new ResizeObserver(sizeCanvas);cvObserver.observe(cv);
+const CAMQ=RX(28),EYE=12,LIGHT=(()=>{const v=[-.4,.75,.55],n=Math.hypot(v[0],v[1],v[2]);return v.map(x=>x/n)})();
+const proj=(v,cx,cy,sc)=>{const s=EYE/(EYE-v[2]);return[cx+v[0]*sc*s,cy-v[1]*sc*s,s]};
+const poly=(c,p)=>{c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.closePath()};
+function stick(c,x1,y1,x2,y2,w){c.lineCap='butt';c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle='#3a3a3a';c.lineWidth=w+2.4;c.stroke();
+ c.strokeStyle='#aab3bb';c.lineWidth=w;c.stroke();c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=Math.max(1,w*.28);c.stroke()}
+function ball(c,x,y,r,col){r=Math.max(r,1);const g=c.createRadialGradient(x-r*.35,y-r*.4,r*.1,x,y,r);g.addColorStop(0,mix(col,'#ffffff',.65));g.addColorStop(.55,col);g.addColorStop(1,mix(col,'#000000',.38));
+ c.fillStyle=g;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();c.lineWidth=1.3;c.strokeStyle='rgba(30,30,30,.65)';c.stroke()}
+function drawBalls(c,m,R,mir,t,cx,cy,sc){const P=m.atoms.map(a=>add(mv(R,mir?MIR(a.p):a.p),t)),S=P.map(v=>proj(v,cx,cy,sc));
+ if(!m.nb){m.nb=m.atoms.map(()=>[]);m.bonds.forEach(([i,j,k])=>{m.nb[i].push([j,k]);m.nb[j].push([i,k])})}
+ const ord=P.map((_,i)=>i).sort((a,b)=>P[a][2]-P[b][2]);
+ for(const i of ord){const[x,y,s]=S[i],w=m.stick*sc*s;            // half-bonds first, then the ball covers their ends
+  for(const[j,k]of m.nb[i]){const mx=(x+S[j][0])/2,my=(y+S[j][1])/2;
+   if(k===2){const dx=S[j][0]-x,dy=S[j][1]-y,l=Math.hypot(dx,dy)||1,ox=-dy/l*w*.62,oy=dx/l*w*.62;stick(c,x+ox,y+oy,mx+ox,my+oy,w*.62);stick(c,x-ox,y-oy,mx-ox,my-oy,w*.62)}
+   else stick(c,x,y,mx,my,w)}
+  ball(c,x,y,m.atoms[i].r*sc*s,m.atoms[i].c)}
+ return S}
+function drawCubes(c,m,R,mir,t,cx,cy,sc){const out=[];
+ for(const f of m.faces){const n=mv(R,mir?MIR(f.n):f.n),ct=add(mv(R,mir?MIR(f.c):f.c),t);
+  if(-n[0]*ct[0]-n[1]*ct[1]+n[2]*(EYE-ct[2])<=0)continue;      // faces turned away from the eye
+  out.push({z:ct[2],n,ci:f.ci,pts:f.pts.map(p=>proj(add(mv(R,mir?MIR(p):p),t),cx,cy,sc))})}
+ out.sort((a,b)=>a.z-b.z);c.lineJoin='round';
+ for(const f of out){const k=.6+.52*Math.max(0,f.n[0]*LIGHT[0]+f.n[1]*LIGHT[1]+f.n[2]*LIGHT[2]);c.fillStyle=shade(m.col,k);poly(c,f.pts);c.fill();c.lineWidth=1.8;c.strokeStyle='rgba(28,28,28,.78)';c.stroke()}
+ return out}
+function drawModel(c,m,cq,mir,t,cx,cy,sc){const R=qmat(cq);return m.kind==='cube'?drawCubes(c,m,R,mir,t,cx,cy,sc):drawBalls(c,m,R,mir,t,cx,cy,sc)}
+function shadow(cx,cy,r){ctx.fillStyle='rgba(70,35,25,.14)';ctx.beginPath();ctx.ellipse(cx,cy,r*.85,r*.15,0,0,2*Math.PI);ctx.fill()}
+function highlight(m,info,bad,sc,now){const pu=RM?.5:(Math.sin(now/170)+1)/2;ctx.save();
+ if(m.kind==='cube'){for(const f of info)if(bad.has(f.ci)){poly(ctx,f.pts);ctx.fillStyle=`rgba(220,38,38,${(.3+.25*pu).toFixed(2)})`;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#B91C1C';ctx.stroke()}}
+ else for(const i of bad){const[x,y,s]=info[i];ctx.beginPath();ctx.arc(x,y,m.atoms[i].r*sc*s+5+3*pu,0,2*Math.PI);ctx.lineWidth=3.5;ctx.strokeStyle='#D61F1F';ctx.stroke()}
+ ctx.restore()}
+function confetti(){if(RM||!CW)return;const cols=['#F1C232','#D64541','#3B82C4','#4CA36B','#ffffff'];
+ for(let i=0;i<80;i++)parts.push({x:CW*.25+(Math.random()-.5)*CW*.3,y:CH*.4,vx:(Math.random()-.5)*7,vy:-Math.random()*8-3,r:Math.random()*6.3,vr:(Math.random()-.5)*.4,c:cols[i%5],l:0});kick()}
+function drawConfetti(){if(!parts.length)return;for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.28;p.vx*=.99;p.r+=p.vr;p.l++}
+ parts=parts.filter(p=>p.y<CH+20&&p.l<220);for(const p of parts){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-5,-3,10,6);ctx.restore()}}
+function drawMatch(now){if(view!=='match'||!CW||!CH)return;
+ const W=CW,H=CH,P=PUZ[M.i],m=P.m,half=W/2;
+ ctx.clearRect(0,0,W,H);ctx.fillStyle=cssv('--table');ctx.fillRect(0,0,half,H);ctx.fillStyle=cssv('--glass');ctx.fillRect(half,0,W-half,H);
+ ctx.save();ctx.beginPath();ctx.rect(half,0,W-half,H);ctx.clip();ctx.fillStyle='rgba(255,255,255,.5)';   // glass sheen
+ for(const[o,w]of[[.1,.12],[.3,.05]]){const x=half+half*o;ctx.beginPath();ctx.moveTo(x+H*.45,0);ctx.lineTo(x+H*.45+half*w,0);ctx.lineTo(x+half*w,H);ctx.lineTo(x,H);ctx.closePath();ctx.fill()}
+ ctx.restore();
+ const g=ctx.createLinearGradient(half-6,0,half+6,0);g.addColorStop(0,'#a87b06');g.addColorStop(.5,'#f8e08e');g.addColorStop(1,'#a87b06');ctx.fillStyle=g;ctx.fillRect(half-5,0,10,H);
+ const sc=Math.min(half*.76,H*.74)/(2*m.R),cy=H*.53,lx=half/2,rx=half*1.5,R0=m.R*sc;
+ shadow(lx,cy+R0*.92,R0);
+ if(M.stage==='done'){const gr=ctx.createRadialGradient(lx,cy,R0*.2,lx,cy,R0*1.35);gr.addColorStop(0,'rgba(241,194,50,.55)');gr.addColorStop(1,'rgba(241,194,50,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.arc(lx,cy,R0*1.35,0,2*Math.PI);ctx.fill()}
+ drawModel(ctx,m,qmul(CAMQ,P.RL),false,[0,0,0],lx,cy,sc);
+ if(M.stage!=='done'){const tx=rx+(lx-rx)*M.slide,t=M.w?qrot(CAMQ,M.w):[0,0,0],cq=qmul(CAMQ,M.q);
+  if(P.chiral&&M.slide>0){octx.setTransform(1,0,0,1,0,0);octx.clearRect(0,0,off.width,off.height);octx.setTransform(DPR,0,0,DPR,0,0);
+   const info=drawModel(octx,m,cq,true,t,tx,cy,sc);ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1-.42*M.slide;ctx.drawImage(off,0,0);ctx.restore();
+   if(M.stage==='closest')highlight(m,info,P.close.bad,sc,now)}
+  else{shadow(tx,cy+R0*.92,R0);drawModel(ctx,m,cq,true,t,tx,cy,sc)}}
+ drawConfetti()}
+
+// --- sound ---
+let AC=null,muted=false;
+function audio(){if(muted)return null;try{if(!AC){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;AC=new A()}if(AC.state==='suspended')AC.resume()}catch(e){AC=null}return AC}
+const TUNES={yes:[[660,0,.14],[990,.11,.24]],no:[[311,0,.13],[233,.11,.24]],win:[[523,0,.14],[659,.11,.14],[784,.22,.14],[1047,.33,.45]],tick:[[540,0,.07]]};
+function sfx(n){const a=audio();if(!a)return;try{const t0=a.currentTime+.02;for(const[f,dt,d]of TUNES[n]){const o=a.createOscillator(),g=a.createGain();o.type=n==='no'?'triangle':'sine';o.frequency.value=f;
+ g.gain.setValueAtTime(.0001,t0+dt);g.gain.exponentialRampToValueAtTime(n==='tick'?.05:.16,t0+dt+.015);g.gain.exponentialRampToValueAtTime(.0001,t0+dt+d);o.connect(g);g.connect(a.destination);o.start(t0+dt);o.stop(t0+dt+d+.05)}}catch(e){}}
+function setSnd(){const b=$('#sndB');b.setAttribute('aria-pressed',String(!muted));b.setAttribute('aria-label',muted?'Sound off':'Sound on');$('#sndW').setAttribute('d',muted?'M16 9.5l5 5M21 9.5l-5 5':'M15.5 9c1.4 1.6 1.4 4.4 0 6M18.5 6.5c2.8 3 2.8 8 0 11')}
+$('#sndB').onclick=()=>{muted=!muted;setSnd();if(!muted)sfx('tick')};
+['pointerup','click'].forEach(ev=>addEventListener(ev,()=>{if(!muted&&(!AC||AC.state==='suspended'))audio()},true));
+
+// --- game 1: can you make them match? ---
+const M={i:0,q:ID,stage:'play',slide:0,w:null,wrong:0,shown:0,hint:0,stars:PUZ.map(()=>0)};
+let dhSeen=false,drag=null,keyT=0;
+const say=t=>{$('#mMsg').textContent=t};
+function renderDots(){$('#mDots').innerHTML=PUZ.map((P,i)=>`<button class="dot${i===M.i?' cur':''}${M.stars[i]?' done':''}" data-i="${i}" aria-label="Shape ${i+1}${M.stars[i]?', done':''}"${i===M.i?' aria-current="true"':''}>${i+1}</button>`).join('')}
+function loadP(i){const P=PUZ[i];Object.assign(M,{i,q:qmir(P.RL),stage:'play',slide:0,w:null,wrong:0,shown:0,hint:0});tweens.length=0;parts=[];
+ $('#mName').textContent=P.n;$('#mCtl').hidden=false;$('#mRes').hidden=true;$('#hintB').textContent='Hint';say('');$('#dh').hidden=dhSeen;renderDots();kick()}
+function hideDH(){if(!dhSeen){dhSeen=true;$('#dh').hidden=true}}
+cv.addEventListener('pointerdown',e=>{if(M.stage!=='play')return;drag={x:e.clientX,y:e.clientY,id:e.pointerId};try{cv.setPointerCapture(e.pointerId)}catch(_){}hideDH();cv.style.cursor='grabbing'});
+cv.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id||M.stage!=='play')return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
+ const d=Math.hypot(dx,dy);if(!d)return;M.q=qnorm(qmul(qaxis(qrot(qconj(CAMQ),[dy,dx,0]),d*.011),M.q));kick()});   // trackball: turn about the screen axis at right angles to the drag
+const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;drag=null;cv.style.cursor='';if(M.stage==='play')checkSnap()};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('keydown',e=>{const k={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];if(!k||M.stage!=='play')return;e.preventDefault();hideDH();
+ M.q=qnorm(qmul(qaxis(qrot(qconj(CAMQ),[k[0],k[1],0]),15*D2R),M.q));kick();clearTimeout(keyT);keyT=setTimeout(()=>{if(M.stage==='play')checkSnap()},500)});
+function turn(a){if(M.stage!=='play')return;hideDH();const from=M.q,to=qnorm(qmul(TURNS[a],M.q));M.stage='turning';sfx('tick');
+ tween(320,k=>{M.q=qslerp(from,to,k)},()=>{M.q=to;M.stage='play';checkSnap()})}
+document.querySelectorAll('[data-turn]').forEach(b=>b.addEventListener('click',()=>turn(b.dataset.turn)));
+function checkSnap(){const[T,a]=nearestMatch(PUZ[M.i],M.q);if(T&&a<SNAP)win(T)}
+function win(T){M.stage='snap';say('');const from=M.q;
+ tween(M.shown?900:260,k=>{M.q=qslerp(from,T,k)},()=>{M.q=T;tween(560,k=>{M.slide=k},()=>{M.stage='done';finish()})})}
+function reveal(){const P=PUZ[M.i],C=P.close,from=M.q,T=qmul(P.RL,C.S),w1=qrot(P.RL,C.u);M.stage='snap';say('');
+ tween(600,k=>{M.q=qslerp(from,T,k)},()=>{M.q=T;tween(650,k=>{M.slide=k;M.w=scl(w1,k)},()=>{M.stage='closest';finish()})})}
+$('#cantB').onclick=()=>{if(M.stage!=='play')return;hideDH();const P=PUZ[M.i];
+ if(P.chiral)reveal();else{M.wrong++;sfx('no');say('Not so fast, Agent! This one can match. '+P.hint)}};
+$('#hintB').onclick=()=>{if(M.stage!=='play')return;hideDH();const P=PUZ[M.i];
+ if(!M.hint){M.hint=1;say(P.hint);$('#hintB').textContent='Show me';return}
+ M.shown=1;if(P.chiral)reveal();else win(nearestMatch(P,M.q)[0])};
+function finish(){const P=PUZ[M.i],s=M.shown?1:Math.max(1,3-M.wrong);M.stars[M.i]=Math.max(M.stars[M.i],s);
+ $('#rStars').innerHTML=starsHTML(s);$('#rStars').setAttribute('aria-label',s+' of 3 stars');
+ $('#rTitle').textContent=P.chiral?(M.shown?'It can never match.':'Right! It can never match.'):(M.shown?'See? They match.':'They match!');
+ $('#rText').textContent=P.res+(P.chiral&&P.close.bad.size?' The red parts never line up.':'');
+ $('#nextB').textContent=M.i<PUZ.length-1?'Next shape':'Finish';
+ $('#mCtl').hidden=true;$('#mRes').hidden=false;sfx('win');if(!M.shown)confetti();updTot();renderDots();kick()}
+$('#nextB').onclick=()=>{if(M.i<PUZ.length-1)loadP(M.i+1);else matchSum()};
+$('#mDots').onclick=e=>{const b=e.target.closest('.dot');if(b)loadP(+b.dataset.i)};
+function matchSum(){const s=M.stars.reduce((a,b)=>a+b,0),done=M.stars.filter(x=>x).length;
+ sheet(`<h2>Shape mission complete!</h2><div class="stars" role="img" aria-label="${s} stars">${starsHTML(done?Math.round(s/done):0)}</div><p>You finished ${done} of ${PUZ.length} shapes and earned <b>${s}</b> stars.</p><p>The handed shapes were the twisty blocks, the spring, the four-color molecule and carvone. They can never stack on their mirror twins.</p><p><b>Show this screen to a Mirror Agent volunteer to get your stamp!</b></p><div class="row"><button class="btn gold" data-go="hunt">Try the chirality hunt</button><button class="btn" data-go="againm">Play again</button></div>`)}
+
+// --- game 2: chirality hunt ---
+const HU={r:0,picked:{},miss:0,order:[],done:0,stars:ROUNDS.map(()=>0)};
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function cardHTML(it,i){const p=HU.picked[i],nm=it.mol?'Molecule '+(HU.order.indexOf(i)+1):it.name;
+ return`<button class="card${p?(it.ch?' yes':' no'):''}" data-i="${i}" aria-label="${nm}${p?(it.ch?', handed':', not handed'):''}">${svgOf(art(it)+(p&&!it.ch&&it.k==='line'?mline(it.L):''))}<span class="nm">${nm}</span>${p?`<span class="bd">${it.ch?'Handed':'Not handed'}</span>`:''}</button>`}
+function renderRounds(){$('#hRounds').innerHTML=ROUNDS.map((x,i)=>`<button class="dot${i===HU.r?' cur':''}${HU.stars[i]?' done':''}" data-i="${i}" aria-label="Round ${i+1}: ${x.name}"${i===HU.r?' aria-current="true"':''}>${i+1}</button>`).join('')}
+function renderFound(){const R=ROUNDS[HU.r],n=R.items.filter(x=>x.ch).length,f=R.items.filter((x,i)=>x.ch&&HU.picked[i]).length;
+ $('#hFound').innerHTML=`<span>Found ${f} of ${n}</span>${'<i class="on"></i>'.repeat(f)}${'<i></i>'.repeat(n-f)}${HU.done?`<button class="btn gold" id="hNext">${HU.r<ROUNDS.length-1?'Next round':'Finish'}</button>`:''}`}
+function loadR(r){HU.r=r;HU.picked={};HU.miss=0;HU.done=0;const R=ROUNDS[r],n=R.items.filter(x=>x.ch).length;HU.order=shuffle(R.items.map((_,i)=>i));
+ $('#hName').textContent=R.name+(R.mol?' (Expert)':'');
+ $('#hPrompt').innerHTML=(R.mol?'Tap every handed molecule: four different colors around the middle.':'Tap every handed thing: the ones that come in a left and a right.')+` <b>${n}</b> are hiding here.`;
+ $('#hGrid').className='grid'+(R.items.length===6?' six':'');$('#hGrid').innerHTML=HU.order.map(i=>cardHTML(R.items[i],i)).join('');
+ renderRounds();renderFound();banner(null);$('.wrap').scrollTop=0}
+function banner(it){const R=ROUNDS[HU.r],pair=s=>svgOf(s)+'<span class="mb"></span>'+svgOf(s,1);let pics,head,txt;
+ if(!it){pics=pair(R.mol?molArt(['red','blue','yellow','white']):ART.glove());
+  head=R.mol?'Handed molecules have four different colors around the middle.':'Handed things come in a left and a right.';
+  txt=R.mol?'Picture each molecule in a mirror. If its twin can never stack on it, tap it!':'Picture each thing in a mirror. If its mirror twin is a different shape, like a left and a right glove, tap it!'}
+ else if(it.ch){pics=pair(art(it));head='Handed!';txt=it.why}
+ else if(it.k==='line'){pics=svgOf(art(it)+mline(it.L));head='Not handed.';txt=it.why}
+ else{pics=pair(art(it));head='Not handed.';txt=it.why}
+ $('#hBan').innerHTML=`<div class="pics">${pics}</div><div><b>${head}</b><p>${txt}</p></div>`}
+function pick(i){const R=ROUNDS[HU.r],it=R.items[i];if(HU.picked[i]||HU.done)return;HU.picked[i]=1;
+ if(it.ch)sfx('yes');else{HU.miss++;sfx('no')}
+ const b=$(`#hGrid .card[data-i="${i}"]`);if(b)b.outerHTML=cardHTML(it,i);
+ banner(it);
+ if(R.items.every((x,j)=>!x.ch||HU.picked[j])){HU.done=1;const s=HU.miss===0?3:HU.miss<=2?2:1,r=HU.r;HU.stars[r]=Math.max(HU.stars[r],s);updTot();renderRounds();
+  setTimeout(()=>{if(view==='hunt'&&HU.done&&HU.r===r)roundDone(s)},900)}
+ renderFound()}
+$('#hGrid').onclick=e=>{const b=e.target.closest('.card');if(b)pick(+b.dataset.i)};
+$('#hFound').onclick=e=>{if(e.target.closest('#hNext')){if(HU.r<ROUNDS.length-1)loadR(HU.r+1);else huntSum()}};
+$('#hRounds').onclick=e=>{const b=e.target.closest('.dot');if(b)loadR(+b.dataset.i)};
+function roundDone(s){const R=ROUNDS[HU.r],last=HU.r===ROUNDS.length-1,n=R.items.filter(x=>x.ch).length;sfx('win');
+ sheet(`<h2>Round complete!</h2><div class="stars" role="img" aria-label="${s} of 3 stars">${starsHTML(s)}</div><p>You found all ${n} handed ${R.mol?'molecules':'things'}${HU.miss?`, with ${HU.miss} oops ${HU.miss>1?'taps':'tap'}`:' with no oops taps'}.</p><div class="row">${last?'<button class="btn gold" data-go="hsum">Finish</button>':'<button class="btn gold" data-go="nextr">Next round</button><button class="btn" data-go="hsum">I am done</button>'}</div>`)}
+function huntSum(){const s=HU.stars.reduce((a,b)=>a+b,0),done=HU.stars.filter(x=>x).length;
+ sheet(`<h2>Hunt complete!</h2><div class="stars" role="img" aria-label="${s} stars">${starsHTML(done?Math.round(s/done):0)}</div><p>You finished ${done} of ${ROUNDS.length} rounds and earned <b>${s}</b> stars.</p><p><b>Show this screen to a Mirror Agent volunteer to get your stamp!</b></p><div class="row"><button class="btn gold" data-go="match">Try the matching game</button><button class="btn" data-go="home">Home</button></div>`)}
+
+// --- screens, results sheet, stars ---
+function sheet(h){$('#sheet').innerHTML=h;$('#ov').hidden=false;const b=$('#sheet button');if(b)b.focus()}
+function closeSheet(){$('#ov').hidden=true}
+$('#ov').onclick=e=>{if(e.target.id==='ov'){closeSheet();return}const b=e.target.closest('[data-go]');if(!b)return;const g=b.dataset.go;closeSheet();
+ if(g==='hunt'){show('hunt');loadR(0)}else if(g==='match'){show('match');loadP(0)}else if(g==='nextr')loadR(HU.r+1);
+ else if(g==='hsum')huntSum();else if(g==='home')show('home');else if(g==='againm'){M.stars=M.stars.map(()=>0);updTot();loadP(0)}};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#ov').hidden)closeSheet()});
+function updTot(){$('#tot').textContent=M.stars.reduce((a,b)=>a+b,0)+HU.stars.reduce((a,b)=>a+b,0)}
+function show(v){view=v;['home','match','hunt'].forEach(id=>{$('#'+id).hidden=id!==v});$('#homeB').hidden=v==='home';
+ $('#ttl').textContent=v==='match'?'Can you make them match?':v==='hunt'?'Chirality hunt':'Mirror Agent games';closeSheet();parts=[];if(v==='match')sizeCanvas();kick()}
+function newPlayer(){M.stars=M.stars.map(()=>0);HU.stars=HU.stars.map(()=>0);dhSeen=false;updTot()}
+$('#homeB').onclick=()=>show('home');
+$('#goMatch').onclick=()=>{show('match');const i=M.stars.findIndex(s=>!s);loadP(i<0?0:i)};
+$('#goHunt').onclick=()=>{show('hunt');const r=HU.stars.findIndex(s=>!s);loadR(r<0?0:r)};
+$('#newB').onclick=()=>{newPlayer();const b=$('#newB');b.textContent='Stars cleared. Ready for a new agent!';setTimeout(()=>{b.textContent='New player: clear the stars'},2500)};
+// pictures on the home screen
+$('#heroArt').innerHTML=`<g transform="translate(100 4) scale(-1 1)">${ART.hand()}</g><rect x="106" y="6" width="10" height="98" rx="5" fill="url(#mirG)" stroke="${INK}" stroke-width="2"/><g transform="translate(122 4)">${ART.hand()}</g>`;
+{const F=[[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[1,2]],blk=(x,y)=>`<rect x="${x}" y="${y}" width="9" height="9" rx="1.5" fill="#3B82C4" stroke="${INK}" stroke-width="2"/>`;
+ $('#artMatch').innerHTML=F.map(([c,r])=>blk(8+c*9.5,22+r*9.5)).join('')+F.map(([c,r])=>blk(83-c*9.5,22+r*9.5)).join('')+'<rect x="47" y="10" width="6" height="80" rx="3" fill="url(#mirG)"/>'}
+$('#artHunt').innerHTML=`<g transform="translate(2 6) scale(.8)">${ART.glove()}</g><circle cx="70" cy="62" r="16" fill="rgba(255,255,255,.45)" stroke="${INK}" stroke-width="5"/><path d="M81.5 73.5L93 86" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>`;
+// a new player after two quiet minutes
+let lastAct=Date.now();
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},true));
+setInterval(()=>{if(view!=='home'&&Date.now()-lastAct>120000){newPlayer();show('home')}},5000);
+// redraw the board when the theme changes
+const themeObserver=new MutationObserver(kick);themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',kick)}catch(e){}
+// keep the game state when the page reloads in place
+const snapshot=()=>({view,mi:M.i,ms:M.stars.slice(),hr:HU.r,hs:HU.stars.slice(),muted,seen:dhSeen});
+try{window.claude?.hot?.snapshot?.(snapshot)}catch(e){}
+function start(d){d=d||{};
+ if(Array.isArray(d.ms)&&d.ms.length===PUZ.length)M.stars=d.ms.map(v=>Math.max(0,Math.min(3,v|0)));
+ if(Array.isArray(d.hs)&&d.hs.length===ROUNDS.length)HU.stars=d.hs.map(v=>Math.max(0,Math.min(3,v|0)));
+ muted=!!d.muted;dhSeen=!!d.seen;setSnd();updTot();
+ if(d.view==='match'){show('match');loadP(Math.min(PUZ.length-1,Math.max(0,d.mi|0)))}
+ else if(d.view==='hunt'){show('hunt');loadR(Math.min(ROUNDS.length-1,Math.max(0,d.hr|0)))}
+ else show('home')}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+
+}
+</script>
+</body>
+</html>
